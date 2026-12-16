@@ -4653,6 +4653,42 @@ func TestTscProjectReferences(t *testing.T) {
 	t.Parallel()
 	cases := []tscInput{
 		{
+			subScenario: "bundler project resolves dual package through a NodeNext project reference",
+			files: FileMap{
+				"/home/src/workspaces/solution/lib/package.json": `{"type": "module"}`,
+				"/home/src/workspaces/solution/lib/tsconfig.json": stringtestutil.Dedent(`
+				{
+					"compilerOptions": {
+						"composite": true,
+						"module": "nodenext",
+						"outDir": "dist"
+					},
+					"files": ["index.ts"]
+				}`),
+				"/home/src/workspaces/solution/lib/index.ts": `export { value } from "dual";`,
+				"/home/src/workspaces/solution/app/tsconfig.json": stringtestutil.Dedent(`
+				{
+					"compilerOptions": {
+						"module": "esnext",
+						"moduleResolution": "bundler",
+						"noEmit": true
+					},
+					"references": [{ "path": "../lib" }],
+					"files": ["index.ts"]
+				}`),
+				"/home/src/workspaces/solution/app/index.ts": stringtestutil.Dedent(`
+					import { value as direct } from "dual";
+					import { value as indirect } from "../lib/index.js";
+					const result: typeof direct = indirect;
+				`),
+				"/home/src/workspaces/solution/node_modules/dual/package.json": `{"exports": {"import": "./index.d.mts", "require": "./index.d.cts"}}`,
+				"/home/src/workspaces/solution/node_modules/dual/index.d.mts":  `export declare const value: "esm";`,
+				"/home/src/workspaces/solution/node_modules/dual/index.d.cts":  `export declare const value: "cjs";`,
+			},
+			cwd:             "/home/src/workspaces/solution",
+			commandLineArgs: []string{"-b", "app"},
+		},
+		{
 			subScenario: "when project references composite project with noEmit",
 			files: FileMap{
 				"/home/src/workspaces/solution/utils/index.ts": "export const x = 10;",

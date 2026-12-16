@@ -125,6 +125,13 @@ func (t *parseTask) load(ctx context.Context, loader *fileLoader) {
 		}
 	}
 
+	file := t.file
+	var fileForOptions ast.HasFileName = t
+	if file != nil {
+		fileForOptions = file
+	}
+	optionsForFile := loader.projectReferences.getCompilerOptionsForFile(fileForOptions)
+
 	loader.totalFileCount.Add(1)
 	if t.libFile != nil {
 		loader.libFileCount.Add(1)
@@ -132,12 +139,11 @@ func (t *parseTask) load(ctx context.Context, loader *fileLoader) {
 		// to avoid adding spurious lookups to file watcher tracking.
 		t.metadata = ast.SourceFileMetaData{ImpliedNodeFormat: core.ResolutionModeCommonJS}
 	} else {
-		t.metadata = loader.loadSourceFileMetaData(t.normalizedFilePath)
+		t.metadata = loader.loadSourceFileMetaData(t.normalizedFilePath, optionsForFile)
 	}
 
-	file := t.file
 	if file == nil {
-		file = loader.parseSourceFile(ctx, t)
+		file = loader.parseSourceFile(ctx, t, optionsForFile)
 	}
 	if file == nil {
 		return

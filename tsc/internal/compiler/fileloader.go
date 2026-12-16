@@ -399,7 +399,7 @@ func (p *fileLoader) getDefaultLibFilePriority(a *ast.SourceFile) int {
 	return len(tsoptions.Libs) + 2
 }
 
-func (p *fileLoader) loadSourceFileMetaData(fileName tspath.RootedFilePath) ast.SourceFileMetaData {
+func (p *fileLoader) loadSourceFileMetaData(fileName tspath.RootedFilePath, options *core.CompilerOptions) ast.SourceFileMetaData {
 	if p.opts.SkipModuleResolution {
 		return ast.SourceFileMetaData{
 			ImpliedNodeFormat: ast.GetImpliedNodeFormatForFile(fileName, ""),
@@ -407,7 +407,7 @@ func (p *fileLoader) loadSourceFileMetaData(fileName tspath.RootedFilePath) ast.
 	}
 
 	packageJsonScope := p.resolver.GetResolutionData().NewResolver(p.projectReferences.host).GetPackageScopeForPath(fileName.Directory())
-	moduleResolutionKind := p.opts.Config.CompilerOptions().GetModuleResolutionKind()
+	moduleResolutionKind := options.GetModuleResolutionKind()
 
 	var packageJsonType string
 	var packageJsonDirectory tspath.RootedDirectoryPath
@@ -429,14 +429,13 @@ func (p *fileLoader) loadSourceFileMetaData(fileName tspath.RootedFilePath) ast.
 	}
 }
 
-func (p *fileLoader) parseSourceFile(ctx context.Context, t *parseTask) *ast.SourceFile {
+func (p *fileLoader) parseSourceFile(ctx context.Context, t *parseTask, options *core.CompilerOptions) *ast.SourceFile {
 	if ctx.Err() != nil {
 		return nil
 	}
 	if p.tracing != nil {
 		defer p.tracing.Push(tracing.PhaseParse, "createSourceFile", map[string]any{"path": t.normalizedFilePath.AsString()}, true)()
 	}
-	options := p.projectReferences.getCompilerOptionsForFile(t)
 	parseOptions := ast.SourceFileParseOptions{
 		FileName:                       t.normalizedFilePath,
 		PathKey:                        t.path,
